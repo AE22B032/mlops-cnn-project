@@ -1,0 +1,31 @@
+# .github/workflows/mlops-pipeline.yml
+name: MLOps CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test-train:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Lint imports
+        run: python -c "import torch, torchvision, fastapi, mlflow; print('deps ok')"
+      - name: Run tests
+        run: pytest -q
+      - name: DVC repro (if DVC is configured)
+        run: |
+          if [ -f dvc.yaml ]; then dvc repro; else echo 'No dvc.yaml'; fi
