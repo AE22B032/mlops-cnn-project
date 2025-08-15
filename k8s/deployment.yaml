@@ -1,6 +1,57 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  name: cnn-fastapi
+  labels:
+    app: cnn-fastapi
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cnn-fastapi
+  template:
+    metadata:
+      labels:
+        app: cnn-fastapi
+    spec:
+      containers:
+        - name: app
+          image: your-dockerhub-username/cnn-fastapi:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /livez
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          env:
+            - name: MLFLOW_TRACKING_URI
+              value: file:/app/mlruns
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cnn-fastapi
+spec:
+  type: ClusterIP
+  selector:
+    app: cnn-fastapi
+  ports:
+    - port: 80
+      targetPort: 8000
+      protocol: TCP
+      name: http
+apiVersion: apps/v1
+kind: Deployment
+metadata:
   name: fastapi-cnn
 spec:
   replicas: 1
